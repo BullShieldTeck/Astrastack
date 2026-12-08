@@ -37,7 +37,7 @@ data class PlayerProgress(
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
     val soundVolume: Float = 0.85f,
-    val musicVolume: Float = 0.7f,
+    val musicVolume: Float = 0.4f,
     val hapticsEnabled: Boolean = true,
     val screenShakeEnabled: Boolean = true,
     val touchSensitivity: Float = 1.0f,
@@ -129,7 +129,7 @@ class GameRepository(private val context: Context) {
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
             musicEnabled = prefs[Keys.MUSIC_ENABLED] ?: true,
             soundVolume = (prefs[Keys.SOUND_VOLUME] ?: 0.85f).coerceIn(0f, 1f),
-            musicVolume = (prefs[Keys.MUSIC_VOLUME] ?: 0.7f).coerceIn(0f, 1f),
+            musicVolume = (prefs[Keys.MUSIC_VOLUME] ?: 0.4f).coerceIn(0f, 1f),
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             screenShakeEnabled = prefs[Keys.SCREEN_SHAKE_ENABLED] ?: true,
             touchSensitivity = (prefs[Keys.TOUCH_SENSITIVITY] ?: 1.0f).coerceIn(0.6f, 1.8f),
@@ -378,7 +378,7 @@ class GameRepository(private val context: Context) {
             val keepSound = prefs[Keys.SOUND_ENABLED] ?: true
             val keepMusic = prefs[Keys.MUSIC_ENABLED] ?: true
             val keepSoundVolume = prefs[Keys.SOUND_VOLUME] ?: 0.85f
-            val keepMusicVolume = prefs[Keys.MUSIC_VOLUME] ?: 0.7f
+            val keepMusicVolume = prefs[Keys.MUSIC_VOLUME] ?: 0.4f
             val keepHaptics = prefs[Keys.HAPTICS_ENABLED] ?: true
             val keepShake = prefs[Keys.SCREEN_SHAKE_ENABLED] ?: true
             val keepControl = prefs[Keys.CONTROL_MODE] ?: ControlMode.TOUCH.name

@@ -16,7 +16,7 @@ enum class PowerUpType(
     CHAIN_BOMB(
         label = "Bombe Chaîne",
         description = "Détonation 5×5 au bas de la matrice détruisant blindages et anomalies.",
-        badgeColor = Color(0xFFFF5964)
+        badgeColor = Color(0xFFA3E635)
     ),
     TIME_SLOW(
         label = "Ralenti Temporel",

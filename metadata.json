@@ -1,0 +1,6 @@
+{
+  "name": "AstraStack",
+  "description": "Jeu de puzzle arcade néo-rétro inspiré de Tetris, 100% hors-ligne créé par ekho.re. 120 niveaux narratifs, 12 boss, mode infini, 14 thèmes et créateur de thèmes.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

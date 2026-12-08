@@ -746,7 +746,7 @@ class GameEngine(
             val shieldBonus = timers.shieldCharges * 300
             score += shieldBonus
             if (score > bestScore) bestScore = score
-            val threeStarTarget = currentLevelDef.meta.targetLines * 260 + currentLevelDef.meta.chapter * 120
+            val threeStarTarget = threeStarScoreTarget(currentLevelDef.meta)
             val twoStarTarget = (threeStarTarget * 0.58f).toInt()
             earnedStars = when {
                 score >= threeStarTarget || maxCombo >= 4 -> 3
@@ -1176,5 +1176,10 @@ class GameEngine(
             shakeIntensity = shakeIntensity,
             frameTick = frameTick
         )
+    }
+
+    companion object {
+        fun threeStarScoreTarget(meta: LevelMetadata): Int =
+            meta.targetLines * 260 + meta.chapter * 120
     }
 }

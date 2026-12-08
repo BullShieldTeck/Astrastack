@@ -773,6 +773,24 @@ fun GameScreen(
                             style = MaterialTheme.typography.bodyMedium,
                             color = theme.textSecondary
                         )
+                        val meta = snapshot.levelMeta
+                        if (snapshot.earnedStars >= 3) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Objectif 3★ réussi !",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = theme.positiveAccent,
+                                textAlign = TextAlign.Center
+                            )
+                        } else if (meta != null) {
+                            Spacer(modifier = Modifier.height(6.dp))
+                            Text(
+                                text = "Pour 3★ : atteignez ${com.example.engine.GameEngine.threeStarScoreTarget(meta)} pts ou un Combo x4",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = theme.highlightGold,
+                                textAlign = TextAlign.Center
+                            )
+                        }
                         if (isFinale) {
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(

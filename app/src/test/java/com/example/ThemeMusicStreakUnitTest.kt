@@ -10,6 +10,8 @@ import com.example.audio.ShufflePlaylistController
 import com.example.audio.SoundEngine
 import com.example.audio.formatTrackTitle
 import com.example.data.GameRepository
+import com.example.engine.GameEngine
+import com.example.engine.LevelCatalog
 import com.example.ui.theme.GameThemes
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -207,6 +209,26 @@ class ThemeMusicStreakUnitTest {
 
         soundEngine.masterVolume = 0.42f
         assertEquals(0.42f, soundEngine.masterVolume, 0.001f)
+    }
+
+    @Test
+    fun `tutorial flag starts false, persists once marked seen, and survives progress reset`() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val repo = GameRepository(context)
+        runBlocking {
+            assertFalse(repo.progressFlow.first().tutorialSeen)
+            repo.markTutorialSeen()
+            assertTrue(repo.progressFlow.first().tutorialSeen)
+            repo.resetAllProgress()
+            assertTrue(repo.progressFlow.first().tutorialSeen)
+        }
+    }
+
+    @Test
+    fun `three star score target scales cleanly with level metadata`() {
+        val level1 = LevelCatalog.getLevel(1).meta
+        assertEquals(level1.targetLines * 260 + level1.chapter * 120, GameEngine.threeStarScoreTarget(level1))
+        assertEquals(1940, GameEngine.threeStarScoreTarget(level1))
     }
 
     @Test

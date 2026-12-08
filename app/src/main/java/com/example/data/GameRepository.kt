@@ -36,6 +36,8 @@ data class PlayerProgress(
     val unlockAllThemes: Boolean = false,
     val soundEnabled: Boolean = true,
     val musicEnabled: Boolean = true,
+    val soundVolume: Float = 0.85f,
+    val musicVolume: Float = 0.7f,
     val hapticsEnabled: Boolean = true,
     val screenShakeEnabled: Boolean = true,
     val touchSensitivity: Float = 1.0f,
@@ -80,6 +82,8 @@ class GameRepository(private val context: Context) {
         val UNLOCK_ALL_THEMES = booleanPreferencesKey("unlock_all_themes")
         val SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         val MUSIC_ENABLED = booleanPreferencesKey("music_enabled")
+        val SOUND_VOLUME = floatPreferencesKey("sound_volume")
+        val MUSIC_VOLUME = floatPreferencesKey("music_volume")
         val HAPTICS_ENABLED = booleanPreferencesKey("haptics_enabled")
         val SCREEN_SHAKE_ENABLED = booleanPreferencesKey("screen_shake_enabled")
         val TOUCH_SENSITIVITY = floatPreferencesKey("touch_sensitivity")
@@ -122,6 +126,8 @@ class GameRepository(private val context: Context) {
             unlockAllThemes = prefs[Keys.UNLOCK_ALL_THEMES] ?: false,
             soundEnabled = prefs[Keys.SOUND_ENABLED] ?: true,
             musicEnabled = prefs[Keys.MUSIC_ENABLED] ?: true,
+            soundVolume = (prefs[Keys.SOUND_VOLUME] ?: 0.85f).coerceIn(0f, 1f),
+            musicVolume = (prefs[Keys.MUSIC_VOLUME] ?: 0.7f).coerceIn(0f, 1f),
             hapticsEnabled = prefs[Keys.HAPTICS_ENABLED] ?: true,
             screenShakeEnabled = prefs[Keys.SCREEN_SHAKE_ENABLED] ?: true,
             touchSensitivity = (prefs[Keys.TOUCH_SENSITIVITY] ?: 1.0f).coerceIn(0.6f, 1.8f),
@@ -286,6 +292,14 @@ class GameRepository(private val context: Context) {
 
     suspend fun setMusicEnabled(enabled: Boolean) {
         context.astraDataStore.edit { prefs -> prefs[Keys.MUSIC_ENABLED] = enabled }
+    }
+
+    suspend fun setSoundVolume(volume: Float) {
+        context.astraDataStore.edit { prefs -> prefs[Keys.SOUND_VOLUME] = volume.coerceIn(0f, 1f) }
+    }
+
+    suspend fun setMusicVolume(volume: Float) {
+        context.astraDataStore.edit { prefs -> prefs[Keys.MUSIC_VOLUME] = volume.coerceIn(0f, 1f) }
     }
 
     suspend fun consumeDailyStreakPopupIfDue(): Boolean {

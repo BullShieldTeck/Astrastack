@@ -200,6 +200,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch {
             progress.collect { p ->
                 soundEngine.enabled = p.soundEnabled
+                soundEngine.masterVolume = p.soundVolume
                 hapticHelper.enabled = p.hapticsEnabled
                 soundEngine.activeTimbre = p.soundPackOverride ?: activeTheme.value.soundTimbre
                 syncTiltSensorState()
@@ -245,7 +246,8 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         musicEngine.setPlaybackContext(
             foreground = true,
             enabled = enabled,
-            isInActiveGame = isInActiveGame
+            isInActiveGame = isInActiveGame,
+            volume = progress.value.musicVolume
         )
     }
 
@@ -694,6 +696,24 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun toggleMusic() {
         val next = !progress.value.musicEnabled
         viewModelScope.launch { repository.setMusicEnabled(next) }
+    }
+
+    fun setMusicVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        musicEngine.setVolume(clamped)
+        viewModelScope.launch { repository.setMusicVolume(clamped) }
+    }
+
+    fun setSoundVolume(volume: Float) {
+        val clamped = volume.coerceIn(0f, 1f)
+        soundEngine.masterVolume = clamped
+        viewModelScope.launch { repository.setSoundVolume(clamped) }
+    }
+
+    fun previewSfxVolume() {
+        if (progress.value.soundEnabled && progress.value.soundVolume > 0.01f) {
+            soundEngine.playPieceRotate()
+        }
     }
 
     fun nextMusicTrack() {

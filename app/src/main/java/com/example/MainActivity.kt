@@ -173,7 +173,10 @@ class MainActivity : ComponentActivity() {
                                 musicState = musicState,
                                 onToggleMusic = vm::toggleMusic,
                                 onPreviousMusic = vm::previousMusicTrack,
-                                onNextMusic = vm::nextMusicTrack
+                                onNextMusic = vm::nextMusicTrack,
+                                onSetMusicVolume = vm::setMusicVolume,
+                                onSetSoundVolume = vm::setSoundVolume,
+                                onPreviewSfxVolume = vm::previewSfxVolume
                             )
 
                             AppScreen.Themes -> ThemesScreen(
@@ -218,6 +221,9 @@ class MainActivity : ComponentActivity() {
                                 musicState = musicState,
                                 onPreviousMusic = vm::previousMusicTrack,
                                 onNextMusic = vm::nextMusicTrack,
+                                onSetMusicVolume = vm::setMusicVolume,
+                                onSetSoundVolume = vm::setSoundVolume,
+                                onPreviewSfxVolume = vm::previewSfxVolume,
                                 musicPackState = musicPackState,
                                 onDownloadMusicPack = vm::downloadFullMusicPack,
                                 onCancelMusicPackDownload = vm::cancelMusicPackDownload,

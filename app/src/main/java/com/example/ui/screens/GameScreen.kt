@@ -100,6 +100,7 @@ import com.example.engine.GameRenderSnapshot
 import com.example.engine.GameStatus
 import com.example.engine.PowerUpType
 import com.example.ui.components.AnimatedThemeBackground
+import com.example.ui.components.CampaignCompleteOverlay
 import com.example.ui.components.MiniTetrominoCanvas
 import com.example.ui.components.PowerUpBadge
 import com.example.ui.components.SfxIcon
@@ -126,6 +127,8 @@ fun GameScreen(
     onRestart: () -> Unit,
     onNextLevel: () -> Unit,
     onQuitToMenu: () -> Unit,
+    onPlayEndless: () -> Unit = {},
+    onReturnHome: () -> Unit = onQuitToMenu,
     onToggleSound: () -> Unit,
     onToggleHaptics: () -> Unit,
     onSetControlMode: (ControlMode) -> Unit,
@@ -149,8 +152,10 @@ fun GameScreen(
                 showBonusGuide = false
                 onResume()
             }
+            snapshot.status == GameStatus.CAMPAIGN_COMPLETE -> {
+                onReturnHome()
+            }
             snapshot.status == GameStatus.VICTORY ||
-                snapshot.status == GameStatus.CAMPAIGN_COMPLETE ||
                 snapshot.status == GameStatus.GAME_OVER -> {
                 onQuitToMenu()
             }
@@ -760,10 +765,22 @@ fun GameScreen(
             }
         } else {
             when (snapshot.status) {
-                GameStatus.VICTORY, GameStatus.CAMPAIGN_COMPLETE -> {
-                    val isFinale = snapshot.status == GameStatus.CAMPAIGN_COMPLETE
+                GameStatus.CAMPAIGN_COMPLETE -> {
+                    CampaignCompleteOverlay(
+                        gameTitle = "ASTRASTACK",
+                        subtitle = snapshot.levelMeta?.name ?: "",
+                        score = snapshot.score,
+                        earnedStars = snapshot.earnedStars,
+                        statsLine = "${snapshot.linesCleared} lignes • Combo Max x${snapshot.maxCombo.coerceAtLeast(1)}",
+                        theme = theme,
+                        onPlayEndless = onPlayEndless,
+                        onReturnHome = onReturnHome
+                    )
+                }
+
+                GameStatus.VICTORY -> {
                     GameOverlayModal(
-                        title = if (isFinale) stringResource(R.string.title_campaign_complete) else stringResource(R.string.title_victory),
+                        title = stringResource(R.string.title_victory),
                         subtitle = snapshot.levelMeta?.name ?: "",
                         theme = theme
                     ) {
@@ -809,33 +826,22 @@ fun GameScreen(
                                 textAlign = TextAlign.Center
                             )
                         }
-                        if (isFinale) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = "Tous les secteurs de l'Anneau d'Éther brillent à nouveau grâce à vous !",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = theme.highlightGold,
-                                textAlign = TextAlign.Center
-                            )
-                        }
                         Spacer(modifier = Modifier.height(18.dp))
-                        if (!isFinale) {
-                            Button(
-                                onClick = onNextLevel,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(54.dp)
-                                    .testTag("next_level_button"),
-                                colors = ButtonDefaults.buttonColors(
-                                    containerColor = theme.accentPrimary,
-                                    contentColor = theme.onAccentPrimary
-                                ),
-                                shape = RoundedCornerShape(14.dp)
-                            ) {
-                                Text(stringResource(R.string.action_next_level), style = MaterialTheme.typography.titleMedium)
-                            }
-                            Spacer(modifier = Modifier.height(10.dp))
+                        Button(
+                            onClick = onNextLevel,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                                .testTag("next_level_button"),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = theme.accentPrimary,
+                                contentColor = theme.onAccentPrimary
+                            ),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Text(stringResource(R.string.action_next_level), style = MaterialTheme.typography.titleMedium)
                         }
+                        Spacer(modifier = Modifier.height(10.dp))
                         OutlinedButton(
                             onClick = onRestart,
                             modifier = Modifier

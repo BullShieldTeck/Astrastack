@@ -650,6 +650,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         syncMusicState()
     }
 
+    fun quitGameToHome() {
+        flushPendingStats()
+        _screen.value = AppScreen.Home
+        syncTiltSensorState()
+        syncMusicState()
+    }
+
     fun selectTheme(themeId: String) {
         if (!progress.value.isThemeUnlocked(themeId)) return
         viewModelScope.launch { repository.selectTheme(themeId) }

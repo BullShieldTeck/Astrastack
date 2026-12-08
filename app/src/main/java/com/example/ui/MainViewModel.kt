@@ -5,9 +5,12 @@ import android.net.Uri
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.audio.HapticHelper
 import com.example.audio.MusicEngine
-import com.example.audio.MusicMode
+import com.example.audio.MusicPackManager
+import com.example.audio.MusicPackUiState
+import com.example.audio.MusicPlaybackState
 import com.example.audio.SoundEngine
 import com.example.audio.TiltController
 import com.example.data.BadgeCatalog
@@ -24,10 +27,10 @@ import com.example.notifications.StreakReminderManager
 import com.example.ui.components.UnlockCelebration
 import com.example.ui.theme.GameTheme
 import com.example.ui.theme.GameThemes
-import com.example.ui.theme.MusicTrack
 import com.example.ui.theme.SoundTimbre
 import com.example.update.UpdateCheckUiState
 import com.example.update.UpdateChecker
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -39,6 +42,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 sealed interface AppScreen {
     data object Splash : AppScreen
@@ -56,7 +60,13 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private val repository = GameRepository(application)
     private val customThemeStore = CustomThemeStore(application)
     private val soundEngine = SoundEngine()
-    private val musicEngine = MusicEngine()
+    private val musicEngine = MusicEngine(application)
+    val musicState: StateFlow<MusicPlaybackState> = musicEngine.playbackState
+    private val _musicPackState = MutableStateFlow(
+        MusicPackManager.inspectState(application, musicEngine.bundledTrackCount)
+    )
+    val musicPackState: StateFlow<MusicPackUiState> = _musicPackState.asStateFlow()
+    private var musicPackDownloadJob: Job? = null
     private val hapticHelper = HapticHelper(application)
 
     private val _screen = MutableStateFlow<AppScreen>(AppScreen.Splash)
@@ -107,7 +117,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     private var updateCheckJob: Job? = null
 
     private var isAppForegrounded = true
-    private var musicPreviewTrack: MusicTrack? = null
     private var lastSyncedGameStatus: GameStatus? = null
     private val statsMutex = Mutex()
     private var runBaselineThemeIds: Set<String>? = null
@@ -227,28 +236,16 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncMusicState() {
         if (!isAppForegrounded) {
-            musicEngine.stopImmediately()
-            return
-        }
-        val preview = musicPreviewTrack
-        if (preview != null) {
-            musicEngine.updatePlayback(
-                enabled = true,
-                track = preview,
-                mode = MusicMode.HOME
-            )
+            musicEngine.pauseImmediately()
             return
         }
         val enabled = progress.value.musicEnabled && _screen.value != AppScreen.Splash
-        val mode = if (_screen.value == AppScreen.Game && _renderSnapshot.value.status == GameStatus.PLAYING) {
-            MusicMode.GAME
-        } else {
-            MusicMode.HOME
-        }
-        musicEngine.updatePlayback(
+        val isInActiveGame = _screen.value == AppScreen.Game &&
+            _renderSnapshot.value.status == GameStatus.PLAYING
+        musicEngine.setPlaybackContext(
+            foreground = true,
             enabled = enabled,
-            track = activeTheme.value.musicTrack,
-            mode = mode
+            isInActiveGame = isInActiveGame
         )
     }
 
@@ -259,7 +256,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun onAppStopped() {
         isAppForegrounded = false
-        musicEngine.stopImmediately()
+        musicEngine.pauseImmediately()
         tiltController.stop()
         flushPendingStats()
     }
@@ -369,7 +366,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
             is AppScreen.ThemeEditor -> {
-                stopMusicPreview()
                 _screen.value = AppScreen.Themes
             }
             AppScreen.LevelSelect, AppScreen.Themes, AppScreen.StatsBadges, AppScreen.Settings, AppScreen.About -> {
@@ -638,7 +634,6 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun saveAndActivateCustomTheme(spec: CustomThemeSpec) {
         val isNew = customThemeStore.getById(spec.id) == null
-        stopMusicPreview()
         viewModelScope.launch {
             customThemeStore.saveTheme(spec)
             if (isNew) repository.recordCustomThemeCreated()
@@ -701,15 +696,66 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { repository.setMusicEnabled(next) }
     }
 
-    fun previewMusicTrack(track: MusicTrack) {
-        musicPreviewTrack = track
-        syncMusicState()
+    fun nextMusicTrack() {
+        if (!progress.value.musicEnabled) {
+            viewModelScope.launch { repository.setMusicEnabled(true) }
+        }
+        musicEngine.nextTrack()
     }
 
-    fun stopMusicPreview() {
-        if (musicPreviewTrack != null) {
-            musicPreviewTrack = null
-            syncMusicState()
+    fun previousMusicTrack() {
+        if (!progress.value.musicEnabled) {
+            viewModelScope.launch { repository.setMusicEnabled(true) }
+        }
+        musicEngine.previousTrack()
+    }
+
+    fun downloadFullMusicPack() {
+        if (_musicPackState.value is MusicPackUiState.Downloading) return
+        musicPackDownloadJob?.cancel()
+        _musicPackState.value = MusicPackUiState.Downloading(
+            progress = null,
+            downloadedBytes = 0L,
+            totalBytes = 0L,
+            phase = "Connexion à GitHub…"
+        )
+        musicPackDownloadJob = viewModelScope.launch {
+            val result = MusicPackManager.downloadAndInstallPack(
+                context = getApplication(),
+                bundledCount = musicEngine.bundledTrackCount,
+                userAgent = "AstraStack-Android/${BuildConfig.VERSION_NAME}",
+                onProgress = { progressState ->
+                    _musicPackState.value = progressState
+                }
+            )
+            _musicPackState.value = result
+            if (result is MusicPackUiState.Installed) {
+                musicEngine.refreshCatalog()
+            }
+        }
+    }
+
+    fun cancelMusicPackDownload() {
+        musicPackDownloadJob?.cancel()
+        musicPackDownloadJob = null
+        _musicPackState.value = MusicPackManager.inspectState(
+            context = getApplication(),
+            bundledCount = musicEngine.bundledTrackCount
+        )
+    }
+
+    fun deleteFullMusicPack() {
+        musicPackDownloadJob?.cancel()
+        musicPackDownloadJob = null
+        viewModelScope.launch {
+            val updatedState = withContext(Dispatchers.IO) {
+                MusicPackManager.deletePack(
+                    context = getApplication(),
+                    bundledCount = musicEngine.bundledTrackCount
+                )
+            }
+            _musicPackState.value = updatedState
+            musicEngine.refreshCatalog()
         }
     }
 
